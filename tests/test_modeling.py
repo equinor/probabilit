@@ -20,6 +20,7 @@ from probabilit.modeling import (
     Min,
     MultivariateDistribution,
     NoOp,
+    scalar_transform,
 )
 
 
@@ -381,6 +382,12 @@ def test_constant_arithmetic():
 def test_binary_transforms_require_two_operands(args):
     with pytest.raises(TypeError):
         Equal(*args)
+
+
+def test_scalar_transform_requires_a_node_argument():
+    function = scalar_transform(lambda x: x)
+    with pytest.raises(ValueError, match="node"):
+        function(1)
 
 
 def test_constant_expressions():

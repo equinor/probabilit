@@ -1450,6 +1450,8 @@ class ScalarFunctionTransform(Transform[_Samples]):
         args: tuple[object, ...],
         kwargs: Mapping[str, object],
     ) -> None:
+        if not any(isinstance(arg, Node) for arg in (*args, *kwargs.values())):
+            raise ValueError("At least one argument must be a probabilit node.")
         self.func = func
         self.args = args
         self.kwargs = kwargs
@@ -1484,7 +1486,8 @@ def scalar_transform(
     a ScalarFunctionTransform.
 
     The callable signature is deliberately unrestricted: nodes can replace
-    the wrapped function's scalar arguments.
+    the wrapped function's scalar arguments. At least one argument must be
+    a node, since its samples determine how many times the function is called.
     """
 
     @functools.wraps(func)
