@@ -117,7 +117,8 @@ def nearest_correlation_matrix(
     # If the matrix is already valid, return it back immediately
     valid_diag = np.allclose(np.diag(matrix), 1)
     valid_entries = np.allclose(np.clip(matrix, -1, 1), matrix)
-    if all((valid_diag, valid_entries, _is_positive_definite(matrix))):
+    symmetric = np.allclose(matrix, matrix.T)
+    if all((valid_diag, valid_entries, symmetric, _is_positive_definite(matrix))):
         return matrix
 
     # Switch to notation used in the paper
@@ -171,7 +172,7 @@ def nearest_correlation_matrix(
     # recursively calling the solver with smaller values of epsilon. This is
     # an extra fail-safe that is very rarely triggered on actual data.
     is_symmetric = np.allclose(result, result.T)
-    is_PD = np.linalg.eig(result)[0].min() > 0
+    is_PD = np.linalg.eigvalsh(result).min() > 0
     if not (is_symmetric and is_PD) and (eps > 1e-14):
         if verbose:
             print(f"Recursively calling solver with eps := {eps} / 10")

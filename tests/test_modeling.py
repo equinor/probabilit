@@ -531,6 +531,13 @@ def test_error_when_overlapping_correlations():
         expression.sample(size=5, random_state=42, method="lhs")
 
 
+def test_correlate_rejects_non_symmetric_matrix():
+    a, b = Distribution("norm"), Distribution("norm")
+    corr_mat = np.array([[1.0, 0.9], [0.1, 1.0]])
+    with pytest.raises(ValueError, match="symmetric"):
+        (a + b).correlate(a, b, corr_mat=corr_mat)
+
+
 def test_correlations_with_derived_nodes():
     # Two distributions can be correlated
     a = Distribution("norm", loc=0, scale=1)

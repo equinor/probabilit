@@ -42,6 +42,12 @@ class TestNearestCorrelationMatrix:
         with pytest.raises(ValueError, match="must be square"):
             nearest_correlation_matrix(matrix)
 
+    def test_that_non_symmetric_correlation_matrix_is_adjusted_to_nearest_valid(self):
+        matrix = np.array([[1.0, 0.9], [0.1, 1.0]])
+        np.testing.assert_allclose(
+            nearest_correlation_matrix(matrix), [[1.0, 0.5], [0.5, 1.0]], atol=1e-5
+        )
+
     @pytest.mark.parametrize("variables", range(2, 100, 10))
     def test_nearest_correlation_matrix(self, variables):
         """Test that we can cholesky decompose the solution."""
