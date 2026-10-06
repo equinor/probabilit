@@ -815,7 +815,9 @@ class Node[SampleT: (_Samples, None)](abc.ABC):
 
         When `.correlate(*variables)` is called on a node, the variables must
         be ancestors of that node. The order of the variables should match the
-        order of the rows/columns in the correlation matrix.
+        order of the rows/columns in the correlation matrix. The matrix must be
+        symmetric; if it is not positive definite, the nearest correlation
+        matrix is used when sampling.
 
         Variables must have disjoint ancestor graphs. For transforms and
         compound distributions, retained ancestor samples follow the same
@@ -854,6 +856,8 @@ class Node[SampleT: (_Samples, None)](abc.ABC):
             raise ValueError(
                 "Correlation matrix must have entries in [-1, 1] and 1 on diagonal."
             )
+        if not np.allclose(corr_mat, corr_mat.T):
+            raise ValueError("Correlation matrix must be symmetric.")
 
         self._correlations.append((list(variables), np.copy(corr_mat)))
         return self
