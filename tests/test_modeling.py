@@ -414,6 +414,39 @@ def test_that_an_empirical_distribution_can_be_a_parameter():
     (result**2).sample(99, random_state=42)
 
 
+@pytest.mark.parametrize(
+    ("probabilities", "expected"),
+    [
+        pytest.param([0.33333] * 3, 3, id="sum-below-one"),
+        pytest.param([0.5, 0.5, 0.0], 2, id="zero-probability-last"),
+    ],
+)
+def test_discrete_distribution_top_quantiles(probabilities, expected):
+    distr = DiscreteDistribution([1, 2, 3], probabilities=probabilities)
+    samples = distr.sample_from_quantiles(np.array([[0.999995], [1.0]]))
+    np.testing.assert_array_equal(samples, [expected, expected])
+
+
+@pytest.mark.parametrize(
+    "probabilities",
+    [
+        pytest.param([0.99999, 1e-10], id="rare-last-value"),
+        pytest.param([0.5, 0.500005, 0.000004], id="sum-above-one"),
+        pytest.param(
+            np.array([1 - 2**-11, 2**-12, 2**-12], dtype=np.float16), id="float16"
+        ),
+    ],
+)
+def test_discrete_distribution_normalizes_probabilities(probabilities):
+    n = 10**6
+    quantiles = (np.arange(n) + 0.5) / n
+    distr = DiscreteDistribution(range(len(probabilities)), probabilities)
+    samples = distr.sample_from_quantiles(quantiles[:, np.newaxis])
+    frequencies = np.bincount(samples, minlength=len(probabilities)) / n
+    expected = np.divide(probabilities, np.sum(probabilities))
+    np.testing.assert_allclose(frequencies, expected, atol=1 / n)
+
+
 def test_that_distribution_params_with_transforms():
     # Plain old numbers work as arguments without raising any errors
     loc = 2

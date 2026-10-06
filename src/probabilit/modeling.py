@@ -1171,8 +1171,12 @@ class DiscreteDistribution(AbstractDistribution):
         )
 
     def _sample(self, q: _Quantiles) -> _Samples:
-        cumulative_probabilities = np.cumsum(self.probabilities)
-        idx = np.searchsorted(cumulative_probabilities, v=q, side="right")
+        # Normalize, as probabilities only sum to one within a tolerance.
+        # Edges stop below the last possible value, so tail quantiles map to it.
+        cumulative = np.cumsum(self.probabilities, dtype=float)
+        last = np.flatnonzero(self.probabilities)[-1]
+        inner_edges = cumulative[:last] / cumulative[-1]
+        idx = np.searchsorted(inner_edges, v=q, side="right")
         return self.values[idx]
 
     def get_parents(self) -> Iterator[_Node]:
