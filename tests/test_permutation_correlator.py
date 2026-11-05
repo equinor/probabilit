@@ -84,6 +84,22 @@ class TestCorrelationMatrix:
         np.testing.assert_allclose(a, correlation_matrix.X[5, 2])
         np.testing.assert_allclose(b, correlation_matrix.X[0, 2])
 
+    @pytest.mark.parametrize(
+        "X",
+        [
+            np.array([[0, 0], [0, 1], [1, 0], [1, 1], [1, 1]], dtype=bool),
+            np.array([[0, 0], [1, 2], [2, 1], [3, 3]]) * 10**10,
+            np.array([[0, 0], [1, 2], [2, 1], [3, 3]]) * 1e-10,
+        ],
+        ids=["bool", "large-int", "tiny-float"],
+    )
+    def test_swap_for_any_dtype_and_scale(self, X):
+        correlation_matrix = CorrelationMatrix(X)
+        correlation_matrix.commit(col=0, i=0, j=len(X) - 1)
+
+        expected = np.corrcoef(correlation_matrix.X, rowvar=False)
+        np.testing.assert_allclose(correlation_matrix[:, :], expected, atol=1e-12)
+
     @pytest.mark.parametrize("seed", range(100))
     def test_swap(self, seed):
         rng = np.random.default_rng(seed)

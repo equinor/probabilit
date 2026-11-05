@@ -869,10 +869,11 @@ class CorrelationMatrix:
         # Store a copy of the data in the original space
         self.X = X.copy()
 
-        # Store a copy of the data in the space we're inducing correlations in
+        # Store a float copy of the data in the space we're inducing correlations
+        # in, so swap updates neither overflow integers nor subtract booleans
         self.X_: _RealArray
         if self.correlation_type == "pearson":
-            self.X_ = self.X
+            self.X_ = self.X.astype(float)
         elif self.correlation_type == "spearman":
             # Spearman(X) = Pearson(rank(X))
             self.X_ = np.apply_along_axis(sp.stats.rankdata, axis=0, arr=self.X)
@@ -881,13 +882,14 @@ class CorrelationMatrix:
                 f"`correlation_type` must be in {valid_corrs}, got {correlation_type}"
             )
 
+        if np.any(np.ptp(self.X_, axis=0) == 0):
+            raise ValueError("X has one or several constant columns")
+
         # Compute the correlation matrix of the data
         self.m, self.n = self.X_.shape
         X_centered = self.X_ - np.mean(self.X_, axis=0)
         self.numerator: npt.NDArray[np.floating] = (X_centered.T @ X_centered) / self.m
         self.denominator: npt.NDArray[np.floating] = np.std(X_centered, axis=0)
-        if np.any(np.isclose(self.denominator, 0)):
-            raise ValueError("X has one or several constant columns")
 
         self.corr_mat: npt.NDArray[np.floating] = (
             self.numerator / self.denominator[None, :]
@@ -923,10 +925,9 @@ class CorrelationMatrix:
         self.numerator[:, col] += delta_numerator
         self.numerator[col, :] += delta_numerator
 
-        # Update data
+        # Update data in both spaces
         self.X_[i, col], self.X_[j, col] = self.X_[j, col], self.X_[i, col]
-        if self.correlation_type == "spearman":  # Update original too
-            self.X[i, col], self.X[j, col] = self.X[j, col], self.X[i, col]
+        self.X[i, col], self.X[j, col] = self.X[j, col], self.X[i, col]
         return self
 
     def _delta_numerator(
