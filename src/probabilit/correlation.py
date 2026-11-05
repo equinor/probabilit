@@ -532,7 +532,7 @@ class Permutation(Correlator):
             The default is 1000.
         tol : float, optional
             Tolerance for stopping criteria. Will stop when
-            norm(desired_corr - actual_corr) < tol. The default is 0.05.
+            norm(desired_corr - actual_corr) < tol. The default is 0.01.
         correlation_type : str, optional
             Either "pearson" or "spearman". The default is "pearson".
         random_state : np.random.Generator, np.random.RandomState, int or None, optional
@@ -603,11 +603,12 @@ class Permutation(Correlator):
             raise ValueError("`weights` must have positive entries.")
         if not (isinstance(iterations, int) and iterations >= 0):
             raise ValueError("`iterations` must be non-negative integer.")
-        if not isinstance(tol, float) and tol > 0:
+        if not (isinstance(tol, float) and tol > 0):
             raise ValueError("`tol` must be a positive float.")
         if not isinstance(verbose, bool):
             raise TypeError("`verbose` must be boolean")
 
+        self.default_weights = weights
         self.iters = iterations
         self.tol = tol
         self.rng = np.random.default_rng(random_state)
@@ -624,11 +625,16 @@ class Permutation(Correlator):
         correlation_matrix : np.ndarray
             The target correlation matrix, with shape (variables, variables).
         weights : np.ndarray or None, optional
-            A weight matrix, with shape (variables, variables).
-            The default is None, which corresponds to 1 in every entry.
+            A weight matrix, with shape (variables, variables). The default
+            is None, which uses the weights given to the constructor.
         """
         super()._set_target(correlation_matrix, cholesky=False)
+        weights = self.default_weights if weights is None else weights
         weights = np.ones_like(self.C) if weights is None else weights
+        if weights.shape != self.C.shape:
+            raise ValueError(
+                "`weights` must have the same shape as the correlation matrix."
+            )
         self.weights: npt.NDArray[np.floating] = weights / np.sum(weights)
         self.triu_indices = np.triu_indices(self.C.shape[0], k=1)
         return self

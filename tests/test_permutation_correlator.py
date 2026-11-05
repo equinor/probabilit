@@ -186,6 +186,25 @@ class TestPermutation:
 
         assert distance_after <= distance_before
 
+    @pytest.mark.parametrize("tol", [-0.5, 0.0])
+    def test_rejects_non_positive_tol(self, tol):
+        with pytest.raises(ValueError, match="tol"):
+            Permutation(tol=tol)
+
+    def test_uses_weights_given_to_constructor(self):
+        X = np.random.default_rng(0).normal(size=(50, 3))
+        C = np.array([[1, 0.8, 0.2], [0.8, 1, 0.5], [0.2, 0.5, 1]])
+        W = np.array([[1, 10, 1], [10, 1, 1], [1, 1, 1]])
+
+        from_constructor = Permutation(weights=W, random_state=0).set_target(C)(X)
+        from_set_target = Permutation(random_state=0).set_target(C, weights=W)(X)
+
+        np.testing.assert_array_equal(from_constructor, from_set_target)
+
+    def test_rejects_weights_with_wrong_shape(self):
+        with pytest.raises(ValueError, match="weights"):
+            Permutation(weights=np.ones((3, 3))).set_target(np.eye(2))
+
     def test_dataset_with_more_variables_than_observations(self):
         rng = np.random.default_rng(42)
         X = rng.normal(size=(5, 10))
