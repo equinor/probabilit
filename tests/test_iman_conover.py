@@ -227,3 +227,9 @@ class TestImanConover:
             ValueError, match=r"Rank data correlation not positive definite"
         ):
             transform(X)
+
+        # Composite falls back to permuting the data
+        X_composite = Composite(random_state=0).set_target(desired_corr)(X)
+        corr_before = np.corrcoef(X, rowvar=False)[0, 1]
+        corr_after = np.corrcoef(X_composite, rowvar=False)[0, 1]
+        assert abs(corr_after) < abs(corr_before)
