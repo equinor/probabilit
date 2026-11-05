@@ -1044,11 +1044,9 @@ class Composite(Correlator):
         try:
             # First run ImanConover to get a good starting point
             X_ic = self.iman_conover_correlator(X)
-        except ValueError as e:
-            if "The matrix X must have rows > columns" in str(e):
-                X_ic = X
-            else:
-                raise  # re-raise if it's a different ValueError
+        except ValueError:
+            # E.g. too few rows or collinear ranks. Permutation validates X itself.
+            X_ic = X
 
         # Then run Permutation
         return self.permutation_correlator(X_ic)
