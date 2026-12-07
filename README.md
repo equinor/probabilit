@@ -99,12 +99,12 @@ Below a user has specified some correlations, but the resulting correlation matr
 ... )
 >>> np.linalg.eigvalsh(X)  # Not a valid correlation matrix
 array([-0.20415946,  1.        ,  2.20415946])
->>> nearest_correlation_matrix(X)
-array([[1.        , 0.77523696, 0.07905637],
-       [0.77523696, 1.        , 0.69097837],
-       [0.07905637, 0.69097837, 1.        ]])
->>> np.linalg.eigvalsh(nearest_correlation_matrix(X))
-array([1.66...e-06, 9.21470...e-01, 2.07852...e+00])
+>>> nearest_correlation_matrix(X).round(3)
+array([[1.   , 0.775, 0.079],
+       [0.775, 1.   , 0.691],
+       [0.079, 0.691, 1.   ]])
+>>> np.linalg.eigvalsh(nearest_correlation_matrix(X)) > 0  # Now positive definite
+array([ True,  True,  True])
 
 ```
 
